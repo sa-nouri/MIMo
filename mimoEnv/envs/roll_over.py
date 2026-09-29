@@ -75,6 +75,7 @@ class MIMoRollOverEnv(MIMoEnv):
                  vestibular_params=DEFAULT_VESTIBULAR_PARAMS,
                  actuation_model=SpringDamperModel,
                  starting_position=None,
+                 prone_probability=0.5,
                  done_active=False,
                  **kwargs):
 
@@ -86,6 +87,11 @@ class MIMoRollOverEnv(MIMoEnv):
                    "Needs to be 'prone', 'supine', or 'random'.")
             raise ValueError(msg)
         self._starting_position_mode = sp
+        # Share of prone starts in 'random' mode. The draw is the same single
+        # uniform either way, so 0.5 reproduces every earlier run exactly.
+        if not 0.0 <= prone_probability <= 1.0:
+            raise ValueError(f"prone_probability must lie in [0, 1], got {prone_probability}")
+        self.prone_probability = float(prone_probability)
 
         super().__init__(model_path=model_path,
                          initial_qpos=initial_qpos,
@@ -199,7 +205,8 @@ class MIMoRollOverEnv(MIMoEnv):
         prone or supine position.
 
         When ``starting_position == "random"`` the prone / supine choice is
-        re-sampled 50/50 at every reset.
+        re-sampled at every reset, prone with probability
+        ``prone_probability`` (default 0.5).
 
         Returns:
             Dict: Observations after reset.
@@ -207,7 +214,7 @@ class MIMoRollOverEnv(MIMoEnv):
 
         self.set_state(self.init_qpos, self.init_qvel)
         if self._starting_position_mode == "random":
-            if self.np_random.uniform() < 0.5:
+            if self.np_random.uniform() < self.prone_probability:
                 self._current_starting_position = "prone"
                 self.init_position = self._init_position_prone
             else:

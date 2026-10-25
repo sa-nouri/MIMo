@@ -541,7 +541,9 @@ class DiscreteTouch(Touch):
             np.ndarray: An array with shape (3,) containing the normal vector.
         """
         contact = self.data.contact[contact_id]
-        normal_vector = contact.frame[:3]
+        # copy: contact.frame is a view into MuJoCo's data, and flipping it in place below would corrupt every later
+        # read of this contact within the same physics step (fixed 25 Oct 2026, matrix plan 25)
+        normal_vector = contact.frame[:3].copy()
         if geom_id == contact.geom1:  # Mujoco vectors point away from geom1 by convention
             normal_vector *= -1
         elif geom_id == contact.geom2:
@@ -1452,7 +1454,9 @@ class TrimeshTouch(Touch):
             np.ndarray: An array of shape (3,) containing the normal vector.
         """
         contact = self.env.data.contact[contact_id]
-        normal_vector = contact.frame[:3]
+        # copy: contact.frame is a view into MuJoCo's data, and flipping it in place below would corrupt every later
+        # read of this contact within the same physics step (fixed 25 Oct 2026, matrix plan 25)
+        normal_vector = contact.frame[:3].copy()
         # Mujoco vectors point away from geom1 by convention
         if contact.geom1 in env_utils.get_geoms_for_body(self.env.model, body_id=body_id):
             normal_vector *= -1
